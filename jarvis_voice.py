@@ -11,6 +11,10 @@ from tools.tool_manager import (
     handle_tool_command,
     list_available_tools
 )
+
+import sys
+from pathlib import Path
+
 import numpy as np
 import sounddevice as sd
 import ollama
@@ -256,6 +260,24 @@ def transcribe_command(whisper, audio):
     )
     return " ".join(segment.text.strip() for segment in segments).strip()
 
+def launch_text_mode():
+    """Launch the text interface in a new terminal."""
+
+    python_path = Path(sys.executable)
+
+    # AHK may launch JARVIS using pythonw.exe.
+    # We need python.exe to create an interactive terminal.
+    if python_path.name.lower() == "pythonw.exe":
+        python_path = python_path.with_name("python.exe")
+
+    if not python_path.is_file():
+        raise FileNotFoundError("Could not locate python.exe.")
+
+    subprocess.Popen(
+        [str(python_path), str(Path(__file__).resolve().parent / "jarvis_text.py")],
+        cwd=str(Path(__file__).resolve().parent),
+        creationflags=subprocess.CREATE_NEW_CONSOLE
+    )
 
 # ============================================================
 # MAIN PROGRAM
@@ -299,6 +321,22 @@ def main():
             if normalized in ("exit", "go to sleep", "shut down jarvis"):
                 speak("Powering down systems. Goodbye, sir.")
                 break
+
+            # Switch to text mode.
+            if re.search(
+                r"\b(?:switch|change|go|move)\s+(?:over\s+)?to\s+text(?:\s+mode)?\b",
+                normalized
+            ) or normalized in ("text", "text mode"):
+            
+                speak("Switching to text mode, sir. Opening your terminal.")
+            
+                try:
+                    launch_text_mode()
+                    break
+                except Exception as exc:
+                    print(f"\n[Mode Switch Error]: {exc}")
+                    speak("I couldn't open the text interface, sir.")
+                    continue
 
             # Handle a pending confirmation before interpreting a new command.
             if pending_action is not None:
