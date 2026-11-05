@@ -78,7 +78,7 @@ def _animate_thinking(stop_event):
 def _extract_sentences(buffer, final=False):
     """Extract complete sentences from a text buffer."""
 
-    pattern = r'(?<=[.!?])\\s+'
+    pattern = r'(?<=[.!?])\s+'
     parts = re.split(pattern, buffer)
 
     if final:
