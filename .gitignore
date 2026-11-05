@@ -1,0 +1,11 @@
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Logs and test audio
+*.log
+*.wav
+
+# Secrets
+.env
