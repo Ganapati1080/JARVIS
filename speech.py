@@ -1,11 +1,38 @@
 """Shared JARVIS text-to-speech and audio playback module."""
 
+import logging
 import queue
 import re
 import threading
+import warnings
 
 import numpy as np
 import sounddevice as sd
+
+# Filter only the known third-party warnings emitted during Kokoro/PyTorch startup.
+warnings.filterwarnings(
+    "ignore",
+    message=r"dropout option adds dropout after all but last recurrent layer.*",
+    category=UserWarning,
+    module=r"torch\\.nn\\.modules\\.rnn"
+)
+warnings.filterwarnings(
+    "ignore",
+    message=r"\\Q?torch.nn.utils.weight_norm\\E?",
+    category=FutureWarning,
+    module=r"torch\\.nn\\.utils\\.weight_norm"
+)
+warnings.filterwarnings(
+    "ignore",
+    message=r".*torch\\.jit\\.script.*deprecated.*",
+    category=FutureWarning,
+    module=r"torch\\.jit"
+)
+
+# Hide the Hugging Face Hub's optional unauthenticated-request notice.
+# Authentication is not required for normal JARVIS use.
+logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+
 from kokoro import KPipeline
 
 
@@ -13,6 +40,7 @@ from kokoro import KPipeline
 JARVIS_VOICE = "bm_george"
 SAMPLE_RATE = 24000
 LANGUAGE_CODE = "b"
+MODEL_REPO = "hexgrad/Kokoro-82M"
 
 # Speech queue
 _speech_queue = queue.Queue()
@@ -31,8 +59,8 @@ def _get_pipeline():
 
     with _pipeline_lock:
         if _pipeline is None:
-            print("\n[Voice Matrix]: Initializing local Kokoro engine...")
-            _pipeline = KPipeline(lang_code=LANGUAGE_CODE)
+            print("\\n[Voice Matrix]: Initializing local Kokoro engine...")
+            _pipeline = KPipeline(lang_code=LANGUAGE_CODE, repo_id=MODEL_REPO)
             print("[Voice Matrix]: Local voice engine ready.")
 
     return _pipeline
@@ -43,7 +71,7 @@ def _prepare_text(text):
 
     # Pronounce JARVIS as a name rather than individual letters.
     text = re.sub(
-        r"\bJARVIS\b",
+        r"\\bJARVIS\\b",
         "Jarvis",
         text,
         flags=re.IGNORECASE
@@ -96,11 +124,11 @@ def _playback_worker():
 
             except Exception as exc:
                 error_message = f"[Vocal Matrix Error]: {exc}"
-                print(f"\n{error_message}")
+                print(f"\\n{error_message}")
 
                 try:
                     with open("jarvis_errors.log", "a", encoding="utf-8") as log:
-                        log.write(error_message + "\n")
+                        log.write(error_message + "\\n")
                 except OSError:
                     pass
 
@@ -139,7 +167,7 @@ def speak(text, wait=True):
         return
 
     text = str(text).strip()
-    print(f"\nJarvis: {text}")
+    print(f"\\nJarvis: {text}")
 
     _ensure_worker()
 
