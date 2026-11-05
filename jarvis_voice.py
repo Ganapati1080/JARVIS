@@ -7,6 +7,7 @@ import queue
 import re
 
 from actions import handle_action, confirm_action
+from tools.tool_manager import handle_tool_command
 
 import numpy as np
 import sounddevice as sd
@@ -313,15 +314,33 @@ def main():
                     speak("Confirmation cancelled. How else may I assist?")
                     # Continue and treat the new phrase as a fresh command.
 
+            #action_result = handle_action(command)
+            # Check desktop actions first.
             action_result = handle_action(command)
+            
             if action_result["handled"]:
+            
                 if action_result.get("confirmation_required"):
                     pending_action = action_result["action"]
+            
                 speak(action_result["response"])
                 time.sleep(0.1)
                 continue
-
+            
+            
+            # Check available tools.
+            tool_result = handle_tool_command(command)
+            
+            if tool_result["handled"]:
+            
+                speak(tool_result["response"])
+                time.sleep(0.1)
+                continue
+            
+            
+            # No tool matched. Ask Ollama.
             reply = ask_ollama(command)
+            
             speak(reply)
             time.sleep(0.1)
 
