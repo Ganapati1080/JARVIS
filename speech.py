@@ -14,19 +14,19 @@ warnings.filterwarnings(
     "ignore",
     message=r"dropout option adds dropout after all but last recurrent layer.*",
     category=UserWarning,
-    module=r"torch\\.nn\\.modules\\.rnn"
+    module=r"torch\.nn\.modules\.rnn"
 )
 warnings.filterwarnings(
     "ignore",
-    message=r"\\Q?torch.nn.utils.weight_norm\\E?",
+    message=r".*weight_norm.*deprecated.*",
     category=FutureWarning,
-    module=r"torch\\.nn\\.utils\\.weight_norm"
+    module=r"torch\.nn\.utils\.weight_norm"
 )
 warnings.filterwarnings(
     "ignore",
-    message=r".*torch\\.jit\\.script.*deprecated.*",
+    message=r".*torch\.jit\\.script.*deprecated.*",
     category=FutureWarning,
-    module=r"torch\\.jit"
+    module=r"torch\.jit"
 )
 
 # Hide the Hugging Face Hub's optional unauthenticated-request notice.
