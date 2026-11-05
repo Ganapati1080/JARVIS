@@ -1,0 +1,157 @@
+"""Shared JARVIS text-to-speech and audio playback module."""
+
+import queue
+import re
+import threading
+
+import numpy as np
+import sounddevice as sd
+from kokoro import KPipeline
+
+
+# Voice configuration
+JARVIS_VOICE = "bm_george"
+SAMPLE_RATE = 24000
+LANGUAGE_CODE = "b"
+
+# Speech queue
+_speech_queue = queue.Queue()
+_worker_started = False
+_worker_lock = threading.Lock()
+
+# Kokoro pipeline
+_pipeline = None
+_pipeline_lock = threading.Lock()
+
+
+def _get_pipeline():
+    """Initialize Kokoro once and reuse it."""
+
+    global _pipeline
+
+    with _pipeline_lock:
+        if _pipeline is None:
+            print("\\n[Voice Matrix]: Initializing local Kokoro engine...")
+            _pipeline = KPipeline(lang_code=LANGUAGE_CODE)
+            print("[Voice Matrix]: Local voice engine ready.")
+
+    return _pipeline
+
+
+def _prepare_text(text):
+    """Apply pronunciation corrections before generating speech."""
+
+    # Pronounce JARVIS as a name rather than individual letters.
+    text = re.sub(
+        r"\\bJARVIS\\b",
+        "Jarvis",
+        text,
+        flags=re.IGNORECASE
+    )
+    return text
+
+
+def _generate_audio(text):
+    """Generate speech locally using Kokoro."""
+
+    pipeline = _get_pipeline()
+    text = _prepare_text(text)
+    audio_chunks = []
+
+    for _, _, audio in pipeline(text, voice=JARVIS_VOICE):
+        audio_chunks.append(audio.cpu().numpy())
+
+    if not audio_chunks:
+        raise RuntimeError("Kokoro returned no audio.")
+
+    return np.concatenate(audio_chunks).astype(np.float32)
+
+
+def _play_audio(text):
+    """Generate and play one speech item."""
+
+    audio = _generate_audio(text)
+
+    if audio.size == 0:
+        raise RuntimeError("Generated audio was empty.")
+
+    sd.play(audio, samplerate=SAMPLE_RATE)
+    sd.wait()
+
+
+def _playback_worker():
+    """Process queued speech requests one at a time."""
+
+    while True:
+        item = _speech_queue.get()
+
+        try:
+            if item is None:
+                return
+
+            text, completion_event = item
+
+            try:
+                _play_audio(text)
+
+            except Exception as exc:
+                error_message = f"[Vocal Matrix Error]: {exc}"
+                print(f"\\n{error_message}")
+
+                try:
+                    with open("jarvis_errors.log", "a", encoding="utf-8") as log:
+                        log.write(error_message + "\\n")
+                except OSError:
+                    pass
+
+            finally:
+                if completion_event is not None:
+                    completion_event.set()
+
+        finally:
+            _speech_queue.task_done()
+
+
+def _ensure_worker():
+    """Start the playback worker once."""
+
+    global _worker_started
+
+    with _worker_lock:
+        if not _worker_started:
+            worker = threading.Thread(
+                target=_playback_worker,
+                name="JARVIS-Speech",
+                daemon=True
+            )
+            worker.start()
+            _worker_started = True
+
+
+def speak(text, wait=True):
+    """Queue speech for playback.
+
+    wait=True: Wait until this utterance has finished playing.
+    wait=False: Queue the utterance and return immediately.
+    """
+
+    if not text or not str(text).strip():
+        return
+
+    text = str(text).strip()
+    print(f"\\nJarvis: {text}")
+
+    _ensure_worker()
+
+    completion_event = threading.Event() if wait else None
+    _speech_queue.put((text, completion_event))
+
+    if completion_event is not None:
+        completion_event.wait()
+
+
+def flush_speech():
+    """Wait until all queued speech has finished playing."""
+
+    if _worker_started:
+        _speech_queue.join()
