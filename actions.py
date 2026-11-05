@@ -5,6 +5,7 @@ shell commands are accepted from the language model.
 """
 from __future__ import annotations
 
+import re
 import ctypes
 import os
 import shutil
