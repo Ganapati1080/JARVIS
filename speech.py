@@ -24,7 +24,7 @@ warnings.filterwarnings(
 )
 warnings.filterwarnings(
     "ignore",
-    message=r".*torch\.jit\\.script.*deprecated.*",
+    message=r".*script.*deprecated.*",
     category=FutureWarning,
     module=r"torch\.jit"
 )
@@ -59,7 +59,7 @@ def _get_pipeline():
 
     with _pipeline_lock:
         if _pipeline is None:
-            print("\\n[Voice Matrix]: Initializing local Kokoro engine...")
+            print("\n[Voice Matrix]: Initializing local Kokoro engine...")
             _pipeline = KPipeline(lang_code=LANGUAGE_CODE, repo_id=MODEL_REPO)
             print("[Voice Matrix]: Local voice engine ready.")
 
@@ -124,11 +124,11 @@ def _playback_worker():
 
             except Exception as exc:
                 error_message = f"[Vocal Matrix Error]: {exc}"
-                print(f"\\n{error_message}")
+                print(f"\n{error_message}")
 
                 try:
                     with open("jarvis_errors.log", "a", encoding="utf-8") as log:
-                        log.write(error_message + "\\n")
+                        log.write(error_message + "\n")
                 except OSError:
                     pass
 
@@ -167,7 +167,7 @@ def speak(text, wait=True):
         return
 
     text = str(text).strip()
-    print(f"\\nJarvis: {text}")
+    print(f"\nJarvis: {text}")
 
     _ensure_worker()
 
