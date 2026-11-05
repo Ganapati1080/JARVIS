@@ -7,8 +7,10 @@ import queue
 import re
 
 from actions import handle_action, confirm_action
-from tools.tool_manager import handle_tool_command
-
+from tools.tool_manager import (
+    handle_tool_command,
+    list_available_tools
+)
 import numpy as np
 import sounddevice as sd
 import ollama
@@ -328,7 +330,15 @@ def main():
                 continue
             
             
+            
             # Check available tools.
+            if re.search(
+                r"\b(what|which) tools (do you have|are available)\b",
+                command.lower()
+            ):
+                speak(list_available_tools())
+                continue
+            
             tool_result = handle_tool_command(command)
             
             if tool_result["handled"]:
