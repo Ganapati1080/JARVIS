@@ -1,0 +1,12 @@
+# JARVIS Python dependencies
+numpy
+sounddevice
+scipy
+ollama
+edge-tts
+imageio-ffmpeg
+faster-whisper
+openwakeword
+kokoro
+soundfile
+torch
