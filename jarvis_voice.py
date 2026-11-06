@@ -363,7 +363,7 @@ def main():
                         "How else may I assist?"
                     )
 
-            if re.search(r"\\b(scan|discover|inspect) tools\\b", normalized):
+            if re.search(r"\b(scan|discover|inspect) tools\b", normalized):
                 speak(describe_tools())
                 continue
 
