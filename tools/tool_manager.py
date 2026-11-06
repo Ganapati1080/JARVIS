@@ -9,8 +9,6 @@ from tools.weather import get_weather
 
 ROOT = Path(__file__).resolve().parent
 REGISTRY_PATH = ROOT / "tool_registry.json"
-
-# Legacy built-in allowlist. Existing weather behavior remains unchanged.
 APPROVED_FUNCTIONS = {("tools.weather", "get_weather"): get_weather}
 
 
@@ -23,7 +21,7 @@ def _read_registry():
 
 
 def _load_enabled_tools():
-    """Load only enabled entries that pass the approval gate."""
+    """Load enabled entries only when they pass the explicit approval gate."""
     entries = _read_registry().get("tools", [])
     if not isinstance(entries, list):
         return []
@@ -35,7 +33,6 @@ def _load_enabled_tools():
         if key in APPROVED_FUNCTIONS:
             result.append(item)
         elif item.get("approved") is True:
-            # Import only after explicit human approval in the registry.
             module_name, function_name = key
             if not isinstance(module_name, str) or not module_name.startswith("tools."):
                 continue
@@ -43,8 +40,7 @@ def _load_enabled_tools():
                 continue
             try:
                 module = importlib.import_module(module_name)
-                function = getattr(module, function_name, None)
-                if callable(function):
+                if callable(getattr(module, function_name, None)):
                     result.append(item)
             except Exception as exc:
                 print(f"[Tool load warning] {module_name}.{function_name}: {exc}")
@@ -54,8 +50,8 @@ def _load_enabled_tools():
 def _extract_weather_request(command):
     command = command.strip()
     patterns = [
-        r"(?:weather|forecast)\\s+(?:for|in|at)\\s+(.+)",
-        r"(?:what(?:'s| is) the weather)\\s+(?:like\\s+)?(?:for|in|at)\\s+(.+)",
+        r"(?:weather|forecast)\s+(?:for|in|at)\s+(.+)",
+        r"(?:what(?:'s| is) the weather)\s+(?:like\s+)?(?:for|in|at)\s+(.+)",
     ]
     location = None
     for pattern in patterns:
@@ -66,7 +62,7 @@ def _extract_weather_request(command):
     if not location:
         return None, None
     day = "today"
-    day_match = re.search(r"\\b(today|tomorrow)\\b", location, re.IGNORECASE)
+    day_match = re.search(r"\b(today|tomorrow)\b", location, re.IGNORECASE)
     if day_match:
         day = day_match.group(1).lower()
         location = (location[:day_match.start()] + location[day_match.end():]).strip()
@@ -96,4 +92,4 @@ def list_available_tools():
     lines = ["My currently available tools:"]
     for item in enabled:
         lines.append(f"- {item.get('name', 'Unnamed tool')}: {item.get('description', 'No description available.')}")
-    return "\\n".join(lines)
+    return "\n".join(lines)
