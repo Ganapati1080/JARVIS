@@ -138,13 +138,22 @@ def ask_ollama(prompt, on_sentence=None):
                 request_args["tools"] = tool_definitions
 
             for chunk in ollama.chat(**request_args):
-                message = chunk.get("message", {})
-                token = message.get("content", "")
+                message = chunk["message"]
+                message_data = (
+                    message.model_dump()
+                    if hasattr(message, "model_dump")
+                    else message
+                )
+                token = message_data.get("content", "")
                 if token:
                     full_response += token
-                calls = message.get("tool_calls") or []
-                if calls:
-                    tool_calls.extend(calls)
+                calls = message_data.get("tool_calls") or []
+                for call in calls:
+                    call_data = call.model_dump() if hasattr(call, "model_dump") else call
+                    function_data = call_data.get("function", {})
+                    if hasattr(function_data, "model_dump"):
+                        call_data["function"] = function_data.model_dump()
+                    tool_calls.append(call_data)
 
             if not tool_calls:
                 if on_sentence is not None:
