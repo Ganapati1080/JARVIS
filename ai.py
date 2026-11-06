@@ -1,13 +1,15 @@
+
 """Shared JARVIS AI communication module."""
 
-import re
 import threading
 import time
+import re
 
 import ollama
 
 
 OLLAMA_MODEL = "llama3.1"
+
 
 SYSTEM_PROMPT = """
 You are JARVIS (Just A Rather Very Intelligent System), a sophisticated
@@ -78,14 +80,21 @@ def _animate_thinking(stop_event):
 def _extract_sentences(buffer, final=False):
     """Extract complete sentences from a text buffer."""
 
+    sentences = []
+
+    # Split at sentence-ending punctuation followed by whitespace.
     pattern = r'(?<=[.!?])\s+'
+
     parts = re.split(pattern, buffer)
 
     if final:
-        return [part.strip() for part in parts if part.strip()], ""
+        sentences = [part.strip() for part in parts if part.strip()]
+        return sentences, ""
 
+    # Keep the final incomplete part in the buffer.
     sentences = [part.strip() for part in parts[:-1] if part.strip()]
     remainder = parts[-1]
+
     return sentences, remainder
 
 
@@ -100,11 +109,13 @@ def ask_ollama(prompt, on_sentence=None):
     """
 
     stop_event = threading.Event()
+
     animation_thread = threading.Thread(
         target=_animate_thinking,
         args=(stop_event,),
         daemon=True
     )
+
     animation_thread.start()
 
     full_response = ""
@@ -114,13 +125,20 @@ def ask_ollama(prompt, on_sentence=None):
         response_stream = ollama.chat(
             model=OLLAMA_MODEL,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": prompt},
+                {
+                    "role": "system",
+                    "content": SYSTEM_PROMPT
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
             ],
-            stream=True,
+            stream=True
         )
 
         for chunk in response_stream:
+
             token = chunk["message"]["content"]
 
             if not token:
@@ -130,15 +148,22 @@ def ask_ollama(prompt, on_sentence=None):
             sentence_buffer += token
 
             if on_sentence is not None:
-                sentences, sentence_buffer = _extract_sentences(sentence_buffer)
+
+                sentences, sentence_buffer = _extract_sentences(
+                    sentence_buffer
+                )
+
                 for sentence in sentences:
                     on_sentence(sentence)
 
+        # Send any remaining text after generation finishes.
         if on_sentence is not None:
+
             remaining, sentence_buffer = _extract_sentences(
                 sentence_buffer,
                 final=True
             )
+
             for sentence in remaining:
                 on_sentence(sentence)
 

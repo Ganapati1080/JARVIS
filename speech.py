@@ -1,27 +1,31 @@
 """Shared JARVIS text-to-speech and audio playback module."""
 
-import logging
 import queue
 import re
 import threading
+import logging
 import warnings
-
 import numpy as np
 import sounddevice as sd
+from kokoro import KPipeline
 
-# Filter only the known third-party warnings emitted during Kokoro/PyTorch startup.
+MODEL_REPO = "hexgrad/Kokoro-82M"
+
+# Filter known third-party warnings emitted during Kokoro/PyTorch startup.
 warnings.filterwarnings(
     "ignore",
     message=r"dropout option adds dropout after all but last recurrent layer.*",
     category=UserWarning,
     module=r"torch\.nn\.modules\.rnn"
 )
+
 warnings.filterwarnings(
     "ignore",
     message=r".*weight_norm.*deprecated.*",
     category=FutureWarning,
     module=r"torch\.nn\.utils\.weight_norm"
 )
+
 warnings.filterwarnings(
     "ignore",
     message=r".*script.*deprecated.*",
@@ -29,12 +33,8 @@ warnings.filterwarnings(
     module=r"torch\.jit"
 )
 
-# Hide the Hugging Face Hub's optional unauthenticated-request notice.
-# Authentication is not required for normal JARVIS use.
+# Hide the optional Hugging Face Hub authentication notice.
 logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
-
-from kokoro import KPipeline
-
 
 # Voice configuration
 JARVIS_VOICE = "bm_george"
@@ -60,7 +60,10 @@ def _get_pipeline():
     with _pipeline_lock:
         if _pipeline is None:
             print("\n[Voice Matrix]: Initializing local Kokoro engine...")
-            _pipeline = KPipeline(lang_code=LANGUAGE_CODE, repo_id=MODEL_REPO)
+            _pipeline = KPipeline(
+                lang_code=LANGUAGE_CODE,
+                repo_id=MODEL_REPO
+            )
             print("[Voice Matrix]: Local voice engine ready.")
 
     return _pipeline
@@ -71,11 +74,12 @@ def _prepare_text(text):
 
     # Pronounce JARVIS as a name rather than individual letters.
     text = re.sub(
-        r"\\bJARVIS\\b",
+        r"\bJARVIS\b",
         "Jarvis",
         text,
         flags=re.IGNORECASE
     )
+
     return text
 
 
@@ -83,7 +87,9 @@ def _generate_audio(text):
     """Generate speech locally using Kokoro."""
 
     pipeline = _get_pipeline()
+
     text = _prepare_text(text)
+
     audio_chunks = []
 
     for _, _, audio in pipeline(text, voice=JARVIS_VOICE):
@@ -123,15 +129,14 @@ def _playback_worker():
                 _play_audio(text)
 
             except Exception as exc:
-                error_message = f"[Vocal Matrix Error]: {exc}"
-                print(f"\n{error_message}")
+                error_msg = f"[Vocal Matrix Error]: {exc}"
+                print(f"\n{error_msg}")
 
                 try:
-                    with open("jarvis_errors.log", "a", encoding="utf-8") as log:
+                    with open("jarvis_error.log", "a", encoding="utf-8") as log:
                         log.write(error_message + "\n")
                 except OSError:
                     pass
-
             finally:
                 if completion_event is not None:
                     completion_event.set()
@@ -152,6 +157,7 @@ def _ensure_worker():
                 name="JARVIS-Speech",
                 daemon=True
             )
+
             worker.start()
             _worker_started = True
 
@@ -159,19 +165,28 @@ def _ensure_worker():
 def speak(text, wait=True):
     """Queue speech for playback.
 
-    wait=True: Wait until this utterance has finished playing.
-    wait=False: Queue the utterance and return immediately.
+    wait=True:
+        Wait until this utterance has finished playing.
+
+    wait=False:
+        Queue the utterance and return immediately.
     """
 
     if not text or not str(text).strip():
         return
 
     text = str(text).strip()
+
     print(f"\nJarvis: {text}")
 
     _ensure_worker()
 
-    completion_event = threading.Event() if wait else None
+    completion_event = (
+        threading.Event()
+        if wait
+        else None
+    )
+
     _speech_queue.put((text, completion_event))
 
     if completion_event is not None:
