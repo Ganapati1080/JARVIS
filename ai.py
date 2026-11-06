@@ -51,6 +51,8 @@ HONESTY AND ACCURACY:
 - If you lack a capability, explain the limitation honestly.
 
 TOOLS AND CAPABILITIES:
+- When a request can be fulfilled by an available tool, call the tool rather than claiming you have done it.
+- Never invent tool names, arguments, or results.
 - Only claim access to tools that are actually available to you.
 - Use available tools when appropriate.
 - Never pretend that a tool was executed when it was not.
@@ -100,74 +102,93 @@ def _extract_sentences(buffer, final=False):
 
 def ask_ollama(prompt, on_sentence=None):
     """
-    Stream a response from Ollama.
-
-    If on_sentence is supplied, each completed sentence is passed
-    to that callback as soon as it is available.
-
-    Returns the complete response as a string.
+    Stream an Ollama response and execute only approved registry tools.
+    Tools requiring confirmation pause and wait for the user to confirm.
     """
+    from tools.tool_manager import (
+        get_ollama_tool_definitions,
+        dispatch_tool_call,
+    )
 
     stop_event = threading.Event()
-
     animation_thread = threading.Thread(
         target=_animate_thinking,
         args=(stop_event,),
         daemon=True
     )
-
     animation_thread.start()
 
-    full_response = ""
-    sentence_buffer = ""
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
+    tool_definitions = get_ollama_tool_definitions()
 
     try:
-        response_stream = ollama.chat(
-            model=OLLAMA_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": SYSTEM_PROMPT
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            stream=True
-        )
+        # Bound tool rounds prevent accidental recursive tool-call loops.
+        for _ in range(4):
+            full_response = ""
+            tool_calls = []
+            request_args = {
+                "model": OLLAMA_MODEL,
+                "messages": messages,
+                "stream": True,
+            }
+            if tool_definitions:
+                request_args["tools"] = tool_definitions
 
-        for chunk in response_stream:
+            for chunk in ollama.chat(**request_args):
+                message = chunk.get("message", {})
+                token = message.get("content", "")
+                if token:
+                    full_response += token
+                calls = message.get("tool_calls") or []
+                if calls:
+                    tool_calls.extend(calls)
 
-            token = chunk["message"]["content"]
+            if not tool_calls:
+                if on_sentence is not None:
+                    remaining, _ = _extract_sentences(full_response, final=True)
+                    for sentence in remaining:
+                        on_sentence(sentence)
+                return full_response.strip()
 
-            if not token:
-                continue
+            # Preserve the assistant's tool-call message in the conversation.
+            assistant_message = {
+                "role": "assistant",
+                "content": full_response,
+                "tool_calls": tool_calls,
+            }
+            messages.append(assistant_message)
 
-            full_response += token
-            sentence_buffer += token
+            for call in tool_calls:
+                function_call = call.get("function", {})
+                name = function_call.get("name", "")
+                arguments = function_call.get("arguments", {})
+                if not isinstance(arguments, dict):
+                    result = {
+                        "status": "error",
+                        "message": "Tool arguments were not a JSON object.",
+                    }
+                else:
+                    result = dispatch_tool_call(name, arguments)
 
-            if on_sentence is not None:
+                if result["status"] == "confirmation_required":
+                    confirmation_text = result["message"]
+                    if on_sentence is not None:
+                        on_sentence(confirmation_text)
+                    return confirmation_text
 
-                sentences, sentence_buffer = _extract_sentences(
-                    sentence_buffer
-                )
+                messages.append({
+                    "role": "tool",
+                    "name": name,
+                    "content": result["message"],
+                })
 
-                for sentence in sentences:
-                    on_sentence(sentence)
-
-        # Send any remaining text after generation finishes.
+        message = "I reached the tool-call limit for this request. Please break it into smaller steps."
         if on_sentence is not None:
-
-            remaining, sentence_buffer = _extract_sentences(
-                sentence_buffer,
-                final=True
-            )
-
-            for sentence in remaining:
-                on_sentence(sentence)
-
-        return full_response.strip()
+            on_sentence(message)
+        return message
 
     finally:
         stop_event.set()
