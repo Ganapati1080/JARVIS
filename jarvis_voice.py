@@ -19,6 +19,7 @@ from tools.tool_manager import (
     handle_tool_command,
     list_available_tools
 )
+from tools.discovery import describe_tools
 
 from speech import speak, flush_speech
 from ai import ask_ollama
@@ -361,6 +362,10 @@ def main():
                         "Confirmation cancelled. "
                         "How else may I assist?"
                     )
+
+            if re.search(r"\\b(scan|discover|inspect) tools\\b", normalized):
+                speak(describe_tools())
+                continue
 
             # ------------------------------------------------
             # DESKTOP ACTIONS
