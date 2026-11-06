@@ -128,6 +128,7 @@ def ask_ollama(prompt, on_sentence=None):
         # Bound tool rounds prevent accidental recursive tool-call loops.
         for _ in range(4):
             full_response = ""
+            sentence_buffer = ""
             tool_calls = []
             request_args = {
                 "model": OLLAMA_MODEL,
@@ -147,6 +148,11 @@ def ask_ollama(prompt, on_sentence=None):
                 token = message_data.get("content", "")
                 if token:
                     full_response += token
+                    sentence_buffer += token
+                    if on_sentence is not None:
+                        sentences, sentence_buffer = _extract_sentences(sentence_buffer)
+                        for sentence in sentences:
+                            on_sentence(sentence)
                 calls = message_data.get("tool_calls") or []
                 for call in calls:
                     call_data = call.model_dump() if hasattr(call, "model_dump") else call
@@ -155,11 +161,12 @@ def ask_ollama(prompt, on_sentence=None):
                         call_data["function"] = function_data.model_dump()
                     tool_calls.append(call_data)
 
+            if on_sentence is not None and sentence_buffer.strip():
+                remaining, sentence_buffer = _extract_sentences(sentence_buffer, final=True)
+                for sentence in remaining:
+                    on_sentence(sentence)
+
             if not tool_calls:
-                if on_sentence is not None:
-                    remaining, _ = _extract_sentences(full_response, final=True)
-                    for sentence in remaining:
-                        on_sentence(sentence)
                 return full_response.strip()
 
             # Preserve the assistant's tool-call message in the conversation.
