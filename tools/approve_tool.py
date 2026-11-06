@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from tools.discovery import discover_tools, TOOLS_DIR
+from tools.tool_generator import validate_generated_source, UnsafeGeneratedCode
 
 REGISTRY = TOOLS_DIR / "tool_registry.json"
 
@@ -31,6 +32,12 @@ def main():
     source_path = TOOLS_DIR / (item["module"].split(".")[-1] + ".py")
     source = source_path.read_text(encoding="utf-8")
     ast.parse(source, filename=str(source_path))  # syntax check only
+    if source_path.name.startswith('generated_'):
+        try:
+            validate_generated_source(source)
+        except UnsafeGeneratedCode as exc:
+            print(f'Generated candidate failed safety checks: {exc}')
+            return
     print("\n" + "=" * 72 + "\nSOURCE REVIEW\n" + "=" * 72)
     print(source)
     print("=" * 72)

@@ -16,6 +16,7 @@ from tools.tool_manager import (
     cancel_pending_tool_call,
 )
 from tools.discovery import describe_tools
+from tools.tool_generator import is_tool_creation_request, generate_tool_candidate
 
 from speech import speak, flush_speech
 from ai import ask_ollama
@@ -187,6 +188,15 @@ def main():
                 continue
 
             # ------------------------------------------------
+            # CREATE A TOOL CANDIDATE
+            if is_tool_creation_request(command):
+                try:
+                    result = generate_tool_candidate(command)
+                except Exception as exc:
+                    result = f"I couldn't create that candidate: {exc}"
+                speak(result)
+                continue
+
             # DESKTOP ACTIONS
             # ------------------------------------------------
 
