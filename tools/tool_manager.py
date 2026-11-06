@@ -84,6 +84,8 @@ def get_ollama_tool_definitions():
     definitions = []
     for item, function in _load_enabled_tools():
         try:
+            if inspect.iscoroutinefunction(function):
+                raise TypeError("Async tools are not supported yet.")
             signature = inspect.signature(function)
             hints = get_type_hints(function)
             properties = {}
@@ -119,6 +121,32 @@ def _find_tool(name):
     return None, None
 
 
+def _validate_value(name, value, annotation):
+    if annotation is inspect.Parameter.empty:
+        return
+    origin = get_origin(annotation)
+    args = get_args(annotation)
+    if origin in (Union, types.UnionType):
+        if value is None and type(None) in args:
+            return
+        choices = [arg for arg in args if arg is not type(None)]
+        if len(choices) == 1:
+            _validate_value(name, value, choices[0])
+            return
+    if origin is list:
+        if not isinstance(value, list):
+            raise ValueError(f"'{name}' must be a list.")
+        if args:
+            for entry in value:
+                _validate_value(name, entry, args[0])
+        return
+    if annotation in (str, int, float, bool):
+        if annotation is int and isinstance(value, bool):
+            raise ValueError(f"'{name}' must be an integer, not a boolean.")
+        if not isinstance(value, annotation):
+            raise ValueError(f"'{name}' must be {annotation.__name__}.")
+
+
 def _validate_arguments(function, arguments):
     if not isinstance(arguments, dict):
         raise ValueError("Tool arguments must be a JSON object.")
@@ -128,25 +156,8 @@ def _validate_arguments(function, arguments):
     hints = get_type_hints(function)
     for name, value in bound.arguments.items():
         annotation = hints.get(name, signature.parameters[name].annotation)
-        expected = _base_type(annotation)
-        if expected is not None and not isinstance(value, expected):
-            if expected is int and isinstance(value, bool):
-                raise ValueError(f"'{name}' must be an integer, not a boolean.")
-            raise ValueError(f"'{name}' must be {expected.__name__}.")
+        _validate_value(name, value, annotation)
     return bound.args, bound.kwargs
-
-
-def _base_type(annotation):
-    if annotation in (inspect.Parameter.empty, str, int, float, bool):
-        return None if annotation is inspect.Parameter.empty else annotation
-    origin = get_origin(annotation)
-    args = get_args(annotation)
-    if origin in (Union, types.UnionType):
-        non_none = [arg for arg in args if arg is not type(None)]
-        if len(non_none) == 1:
-            return _base_type(non_none[0])
-    return None
-
 
 def dispatch_tool_call(name, arguments):
     """Validate a model-requested call; queue confirmation unless explicitly disabled."""
