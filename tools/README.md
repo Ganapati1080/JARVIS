@@ -27,3 +27,7 @@ The runtime loader ignores dynamic registry entries unless both \`approved\` and
 
 ## Current scope
 Discovery, approval, registry loading, schema generation, and generic Ollama tool calling are implemented. Tool execution is bounded to four model tool-call rounds per request. Tools with confirmation enabled require an explicit user confirmation in both voice and text interfaces.
+
+
+## End-to-end smoke test
+The repository includes \`tools/example_tool.py\`, a harmless greeting tool that is not enabled by default. Run \`python -m tools.approve_tool\`, select \`greet_person\`, inspect the source, and type \`APPROVE\`. Start JARVIS and ask it to **greet Alex**. It should propose the function call and arguments, wait for **confirm**, then return the greeting. To revoke it, set that registry entry's \`enabled\` field to \`false\` (or remove the entry).
