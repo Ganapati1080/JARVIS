@@ -12,6 +12,7 @@ from tools.tool_manager import (
     handle_tool_command,
     list_available_tools
 )
+from tools.discovery import describe_tools
 
 from speech import speak, flush_speech
 from ai import ask_ollama
@@ -173,6 +174,10 @@ def main():
 
             if is_tool_list_request(command):
                 speak(list_available_tools())
+                continue
+
+            if normalized in ("scan tools", "discover tools", "inspect tools"):
+                speak(describe_tools())
                 continue
 
             # ------------------------------------------------
