@@ -10,7 +10,7 @@ def discover_tools():
     """Return metadata for public functions in tools/*.py using AST only."""
     discovered = []
     for path in sorted(TOOLS_DIR.glob("*.py")):
-        if path.name.startswith("_") or path.stem in {"tool_manager", "discovery", "approve_tool"}:
+        if path.name.startswith("_") or path.stem in {"tool_manager", "discovery", "approve_tool", "tool_generator"}:
             continue
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
