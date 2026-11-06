@@ -6,7 +6,9 @@
             "module": "tools.weather",
             "function": "get_weather",
             "enabled": true,
-            "description": "Get today's or tomorrow's weather forecast for a named location."
+            "description": "Get today's or tomorrow's weather forecast for a named location.",
+            "approved": true,
+            "requires_confirmation": false
         }
     ]
 }
