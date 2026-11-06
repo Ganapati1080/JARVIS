@@ -143,6 +143,8 @@ def _validate_value(name, value, annotation):
     if annotation in (str, int, float, bool):
         if annotation is int and isinstance(value, bool):
             raise ValueError(f"'{name}' must be an integer, not a boolean.")
+        if annotation is float and isinstance(value, int) and not isinstance(value, bool):
+            return
         if not isinstance(value, annotation):
             raise ValueError(f"'{name}' must be {annotation.__name__}.")
 
