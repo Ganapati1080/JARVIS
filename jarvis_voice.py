@@ -17,7 +17,10 @@ from faster_whisper import WhisperModel
 from actions import handle_action, confirm_action
 from tools.tool_manager import (
     handle_tool_command,
-    list_available_tools
+    list_available_tools,
+    has_pending_tool_call,
+    confirm_pending_tool_call,
+    cancel_pending_tool_call,
 )
 from tools.discovery import describe_tools
 
@@ -331,7 +334,7 @@ def main():
             # PENDING CONFIRMATIONS
             # ------------------------------------------------
 
-            if pending_action is not None:
+            if pending_action is not None or has_pending_tool_call():
 
                 if normalized in (
                     "yes",
@@ -340,7 +343,8 @@ def main():
                     "do it",
                     "proceed"
                 ):
-                    result = confirm_action(pending_action)
+                    result = (confirm_action(pending_action) if pending_action is not None
+                              else confirm_pending_tool_call())
                     pending_action = None
                     speak(result)
                     continue
@@ -352,11 +356,13 @@ def main():
                     "never mind"
                 ):
                     pending_action = None
+                    cancel_pending_tool_call()
                     speak("Cancelled, sir.")
                     continue
 
                 else:
                     pending_action = None
+                    cancel_pending_tool_call()
 
                     speak(
                         "Confirmation cancelled. "
