@@ -25,6 +25,11 @@ Approval is a trust decision, **not a sandbox**. Approved modules run as normal 
 
 The runtime loader ignores dynamic registry entries unless both \`approved\` and \`enabled\` are exactly \`true\`, and restricts dynamic module names to \`tools.*\`. New code should not modify the registry, approval utility, or tool manager.
 
+## Ask JARVIS to draft a tool
+From either interface, start with a request such as **create a tool that converts Celsius to Fahrenheit**. JARVIS asks Ollama to draft one pure-Python function and saves it as `tools/generated_<function>.py`. The generator rejects imports, attribute access, loops, comprehensions, file/network/OS access, and arbitrary function calls. It never executes generated source.
+
+The candidate remains inactive. Run `python -m tools.approve_tool`, inspect the full source, and explicitly type `APPROVE` to register it. The approval utility re-applies the restricted syntax checks to generated candidates. These checks are a narrow code restriction, not a general-purpose Python sandbox or proof of correctness. Approved code still runs with JARVIS's normal Python permissions, so review it carefully.
+
 ## Current scope
 Discovery, approval, registry loading, schema generation, and generic Ollama tool calling are implemented. Tool execution is bounded to four model tool-call rounds per request. Tools with confirmation enabled require an explicit user confirmation in both voice and text interfaces.
 
