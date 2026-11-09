@@ -1,0 +1,11 @@
+{
+    "memory": {
+        "enabled": true,
+        "auto_extract_every": 10,
+        "max_context_memories": 8,
+        "max_recent_messages": 12,
+        "archive_after_messages": 100,
+        "compression": "zlib",
+        "max_memory_context_tokens": 1200
+    }
+}

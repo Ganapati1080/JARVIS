@@ -9,6 +9,14 @@
             "description": "Get today's or tomorrow's weather forecast for a named location.",
             "approved": true,
             "requires_confirmation": false
+        },
+        {
+            "name": "greet_person",
+            "module": "tools.example_tool",
+            "function": "greet_person",
+            "description": "Return a friendly greeting for the supplied name.",
+            "approved": true,
+            "enabled": true
         }
     ]
 }

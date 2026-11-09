@@ -3,9 +3,17 @@
 __pycache__/
 *.py[cod]
 
-# Logs and test audio
-*.log
-*.wav
-
 # Secrets
 .env
+
+# Runtime databases
+*.db
+*.sqlite
+*.sqlite3
+memory/
+
+# Logs and audio
+*.log
+*.wav
+*.mp3
+*.mp4
