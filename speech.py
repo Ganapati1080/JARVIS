@@ -51,6 +51,24 @@ _worker_lock = threading.Lock()
 _pipeline = None
 _pipeline_lock = threading.Lock()
 
+_speech_state_callback = None
+
+
+def set_speech_state_callback(callback):
+    """Register an optional callback receiving True while audio plays."""
+    global _speech_state_callback
+    _speech_state_callback = callback
+
+
+def _notify_speech_state(speaking):
+    callback = _speech_state_callback
+    if callback is not None:
+        try:
+            callback(bool(speaking))
+        except Exception:
+            pass
+
+
 
 def _get_pipeline():
     """Initialize Kokoro once and reuse it."""
@@ -126,6 +144,7 @@ def _playback_worker():
             text, completion_event = item
 
             try:
+                _notify_speech_state(True)
                 _play_audio(text)
 
             except Exception as exc:
@@ -138,6 +157,7 @@ def _playback_worker():
                 except OSError:
                     pass
             finally:
+                _notify_speech_state(False)
                 if completion_event is not None:
                     completion_event.set()
 
