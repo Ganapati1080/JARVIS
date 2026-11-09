@@ -90,9 +90,9 @@ class CommandWorker(QThread):
         self._condition = threading.Condition()
         self._stopping = False
 
-    def submit(self, command):
+    def submit(self, command, speak_response=False):
         with self._condition:
-            self._commands.append(command)
+            self._commands.append((command, speak_response))
             self._condition.notify()
 
     def stop(self):
@@ -108,10 +108,12 @@ class CommandWorker(QThread):
                     self._condition.wait()
                 if self._stopping and not self._commands:
                     return
-                command = self._commands.pop(0)
+                command, speak_response = self._commands.pop(0)
             self.status.emit("processing")
             try:
-                response = self.assistant.process_command(command)
+                response = self.assistant.process_command(
+                    command, speak_response=speak_response
+                )
             except Exception as exc:
                 response = f"I encountered an error: {exc}"
             self.completed.emit(command, str(response or ""))
@@ -341,11 +343,11 @@ class MainWindow(QMainWindow):
         self._append_message("user", command)
         self._submit_command(command)
 
-    def _submit_command(self, command):
+    def _submit_command(self, command, speak_response=False):
         self._busy = True
         self.send_button.setEnabled(False)
         self.mic_button.setEnabled(False)
-        self.command_worker.submit(command)
+        self.command_worker.submit(command, speak_response=speak_response)
 
     @Slot(str, str)
     def _on_response(self, command, response):
@@ -369,7 +371,7 @@ class MainWindow(QMainWindow):
     @Slot(str)
     def _on_voice_command(self, command):
         self._append_message("user", command)
-        self._submit_command(command)
+        self._submit_command(command, speak_response=True)
 
     @Slot(str)
     def _set_status(self, state):
