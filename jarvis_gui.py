@@ -134,7 +134,7 @@ class VoiceCaptureWorker(QThread):
     def stop(self):
         self._stopping.set()
         self._requests.set()
-        self.wait(5000)
+        self.wait(15000)
 
     def run(self):
         try:
@@ -171,6 +171,8 @@ class VoiceCaptureWorker(QThread):
 
 
 class MainWindow(QMainWindow):
+    speech_state_signal = Signal(str)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("J.A.R.V.I.S.")
@@ -191,8 +193,9 @@ class MainWindow(QMainWindow):
         self.voice_worker.ready.connect(lambda: self._set_status("idle"))
         self.voice_worker.start()
 
+        self.speech_state_signal.connect(self._set_status)
         set_speech_state_callback(
-            lambda speaking: self._set_status("speaking" if speaking else "idle")
+            lambda speaking: self.speech_state_signal.emit("speaking" if speaking else "idle")
         )
         self._build_ui()
         self._set_status("idle")
@@ -370,6 +373,8 @@ class MainWindow(QMainWindow):
 
     @Slot(str)
     def _set_status(self, state):
+        if state == "idle" and self._busy:
+            state = "processing"
         labels = {
             "idle": "SYSTEM READY",
             "loading": "LOADING VOICE MODEL",
