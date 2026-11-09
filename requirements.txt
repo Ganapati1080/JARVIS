@@ -10,3 +10,4 @@ openwakeword
 kokoro
 soundfile
 torch
+PySide6
