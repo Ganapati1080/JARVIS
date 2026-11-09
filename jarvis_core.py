@@ -304,8 +304,8 @@ class JARVIS:
     # COMMAND PROCESSING
     # ========================================================
 
-    def process_command(self, command):
-        """Process a command and return the result."""
+    def process_command(self, command, speak_response=False):
+        """Process a command and optionally speak non-AI command responses."""
 
         if self.closed:
             return "JARVIS has already been shut down."
@@ -317,12 +317,17 @@ class JARVIS:
 
         lower = command.lower().strip().rstrip(" .!?")
 
+        def respond(response):
+            if speak_response and response:
+                self.say(response)
+            return response
+
         try:
             # MEMORY COMMANDS
             memory_result = self.memory_command(command)
 
             if memory_result is not None:
-                return memory_result
+                return respond(memory_result)
 
             # TOOL LIST
             if re.search(
@@ -331,7 +336,7 @@ class JARVIS:
                 command,
                 re.IGNORECASE,
             ):
-                return list_available_tools()
+                return respond(list_available_tools())
 
             # TOOL DISCOVERY
             if lower in (
@@ -339,11 +344,11 @@ class JARVIS:
                 "discover tools",
                 "inspect tools",
             ):
-                return describe_tools()
+                return respond(describe_tools())
 
             # TOOL GENERATION
             if is_tool_creation_request(command):
-                return generate_tool_candidate(command)
+                return respond(generate_tool_candidate(command))
 
             # PENDING CONFIRMATIONS
             if self.pending_action is not None or has_pending_tool_call():
@@ -356,12 +361,12 @@ class JARVIS:
                     )
 
                     self.pending_action = None
-                    return result
+                    return respond(result)
 
                 if lower in ("no", "cancel", "never mind"):
                     self.pending_action = None
                     cancel_pending_tool_call()
-                    return "Cancelled."
+                    return respond("Cancelled.")
 
                 self.pending_action = None
                 cancel_pending_tool_call()
@@ -374,13 +379,13 @@ class JARVIS:
                 if action_result.get("confirmation_required"):
                     self.pending_action = action_result["action"]
 
-                return action_result["response"]
+                return respond(action_result["response"])
 
             # REGISTERED TOOLS
             tool_result = handle_tool_command(command)
 
             if tool_result["handled"]:
-                return tool_result["response"]
+                return respond(tool_result["response"])
 
             # AI FALLBACK
             return self.ask(command)
