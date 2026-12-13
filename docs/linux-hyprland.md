@@ -7,7 +7,7 @@ JARVIS's desktop interface is built with **PySide6 / Qt 6 Widgets**. It is not a
 Install the Qt Wayland plugin and the system audio libraries:
 
 ```bash
-sudo pacman -S qt6-wayland portaudio pipewire pipewire-pulse wireplumber
+sudo pacman -S qt6-wayland portaudio pipewire pipewire-pulse wireplumber playerctl
 ```
 
 Make sure your PipeWire session is running. JARVIS uses PortAudio through `sounddevice` for microphone and audio playback.
