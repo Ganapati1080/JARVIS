@@ -1,6 +1,7 @@
 """Provider and model settings dialog for the JARVIS desktop UI."""
 
-from PySide6.QtCore import Qt
+import os
+
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
     QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
@@ -146,6 +147,13 @@ class AISettingsDialog(QDialog):
         if not needs_key:
             self.key_status.setText("Ollama does not require an API key.")
             return
+        environment_name = {
+            "openai": "OPENAI_API_KEY",
+            "google": "GEMINI_API_KEY",
+        }.get(provider)
+        if environment_name and os.environ.get(environment_name):
+            self.key_status.setText(f"An API key is available from {environment_name}.")
+            return
         try:
             saved = bool(get_api_key(provider))
             self.key_status.setText(
@@ -190,7 +198,12 @@ class AISettingsDialog(QDialog):
         entered_key = self.api_key.text().strip()
         if details.get("requires_api_key"):
             try:
-                existing_key = get_api_key(provider)
+                environment_name = {
+                    "openai": "OPENAI_API_KEY",
+                    "google": "GEMINI_API_KEY",
+                }.get(provider)
+                environment_key = os.environ.get(environment_name) if environment_name else None
+                existing_key = get_api_key(provider) if not environment_key else environment_key
                 if entered_key:
                     set_api_key(provider, entered_key)
                 elif not existing_key:
