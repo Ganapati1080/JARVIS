@@ -203,10 +203,9 @@ class AISettingsDialog(QDialog):
                     "google": "GEMINI_API_KEY",
                 }.get(provider)
                 environment_key = os.environ.get(environment_name) if environment_name else None
-                existing_key = get_api_key(provider) if not environment_key else environment_key
                 if entered_key:
                     set_api_key(provider, entered_key)
-                elif not existing_key:
+                elif not environment_key and not get_api_key(provider):
                     QMessageBox.warning(
                         self, "API key required",
                         "Enter an API key before selecting this cloud provider."
