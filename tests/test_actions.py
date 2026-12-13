@@ -36,5 +36,5 @@ class ActionRoutingTests(unittest.TestCase):
             backend.return_value.open_app.assert_called_once_with("vscode")
 
 
-if __actions__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
