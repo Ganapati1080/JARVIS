@@ -11,3 +11,5 @@ kokoro
 soundfile
 torch
 PySide6
+openai
+google-genai

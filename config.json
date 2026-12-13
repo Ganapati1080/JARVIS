@@ -1,4 +1,8 @@
 {
+    "ai": {
+        "provider": "ollama",
+        "model": "llama3.1"
+    },
     "memory": {
         "enabled": true,
         "auto_extract_every": 10,

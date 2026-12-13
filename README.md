@@ -74,3 +74,31 @@ JARVIS - Just A Rather Very Intelligent System
          integrations, and capabilities.
 
       Repository: https://github.com/Ganapati1080/JARVIS
+
+
+## AI Providers
+
+JARVIS supports three provider backends through a shared interface:
+
+- **Ollama** for locally hosted models.
+- **OpenAI** for models available through the OpenAI API.
+- **Google Gemini** for models available through the Gemini Developer API.
+
+The active provider and model are selected in `config.json`:
+
+```json
+{
+    "ai": {
+        "provider": "ollama",
+        "model": "llama3.1"
+    }
+}
+```
+
+For cloud providers, set an API key in your environment before starting JARVIS:
+
+- OpenAI: `OPENAI_API_KEY`
+- Google: `GEMINI_API_KEY` (or `GOOGLE_API_KEY`)
+
+API keys are not stored in `config.json`. The model catalogue is maintained in `model_catalog.py`, and provider adapters live in `providers/`.
+
