@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
 )
 
 from jarvis_core import JARVIS
+from ai_settings_dialog import AISettingsDialog
+from MEMORIES.memory_manager import load_config
 from speech import set_speech_state_callback
 
 
@@ -233,6 +235,9 @@ class MainWindow(QMainWindow):
         self.voice_button.clicked.connect(lambda: self._switch_view(1))
         header.addWidget(self.text_button)
         header.addWidget(self.voice_button)
+        self.settings_button = QPushButton("AI SETTINGS")
+        self.settings_button.clicked.connect(self._open_ai_settings)
+        header.addWidget(self.settings_button)
         outer.addLayout(header)
 
         self.pages = QStackedWidget()
@@ -240,7 +245,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self._build_voice_page())
         outer.addWidget(self.pages, 1)
 
-        footer = QLabel("LOCAL SYSTEM  •  OLLAMA  •  PRIVATE BY DESIGN")
+        footer = QLabel("AI PROVIDER  •  CONFIGURABLE  •  LOCAL OR CLOUD")
         footer.setObjectName("footer")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         outer.addWidget(footer)
@@ -263,6 +268,18 @@ class MainWindow(QMainWindow):
             QLabel#voiceState { color: #62d8ff; font-size: 11px; font-weight: 700; letter-spacing: 3px; }
             QLabel#voiceHint { color: #66849b; font-size: 12px; }
         """)
+
+    def _open_ai_settings(self):
+        dialog = AISettingsDialog(self)
+        if dialog.exec():
+            config = load_config().get("ai", {})
+            provider = config.get("provider", "ollama").upper()
+            model = config.get("model", "")
+            self._append_message(
+                "assistant",
+                f"AI configuration updated: {html.escape(provider)} · {html.escape(model)}. "
+                "The new configuration will be used for your next message."
+            )
 
     def _build_chat_page(self):
         page = QWidget()
@@ -418,7 +435,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setFont(QFont("Segoe UI", 10))
+    app.setFont(QFont("Sans Serif", 10))
     window = MainWindow()
     window.show()
     return app.exec()
