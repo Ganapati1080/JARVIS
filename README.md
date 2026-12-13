@@ -95,12 +95,12 @@ The active provider and model are selected in `config.json`:
 }
 ```
 
-For cloud providers, set an API key in your environment before starting JARVIS:
+Cloud API keys can be entered through the desktop UI's **AI SETTINGS** dialog and are stored in the operating system's credential manager. Environment variables are also supported:
 
 - OpenAI: `OPENAI_API_KEY`
 - Google: `GEMINI_API_KEY` (or `GOOGLE_API_KEY`)
 
-API keys are not stored in `config.json`. The model catalogue is maintained in `model_catalog.py`, and provider adapters live in `providers/`.
+API keys are never written to `config.json`. The model catalogue is maintained in `model_catalog.py`, and provider adapters live in `providers/`.
 
 
 
