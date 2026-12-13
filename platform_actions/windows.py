@@ -20,8 +20,8 @@ def _find_app(app_key: str) -> str | None:
         if found:
             return found
         candidates = [
-            Path(os.environ.get("PROGRAMFILES", r"C:\\Program Files")) / "Mozilla Firefox/firefox.exe",
-            Path(os.environ.get("PROGRAMFILES(X86)", r"C:\\Program Files (x86)")) / "Mozilla Firefox/firefox.exe",
+            Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Mozilla Firefox/firefox.exe",
+            Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Mozilla Firefox/firefox.exe",
             Path(os.environ.get("LOCALAPPDATA", "")) / "Mozilla Firefox/firefox.exe",
         ]
         return next((str(path) for path in candidates if path.is_file()), None)
