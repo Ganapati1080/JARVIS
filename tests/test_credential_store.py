@@ -1,9 +1,15 @@
 """Tests for credential-store validation and delegation."""
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import credential_store
+
+
+class PlaintextBackend:
+    __module__ = "keyrings.alt.file"
+    priority = 1
 
 
 class CredentialStoreTests(unittest.TestCase):
@@ -19,15 +25,11 @@ class CredentialStoreTests(unittest.TestCase):
             credential_store.set_api_key("openai", "  ")
 
     @patch("credential_store.sys.platform", "linux")
-    @patch("credential_store.keyring.get_keyring")
-    def test_rejects_non_secretservice_linux_backend(self, get_backend):
-        backend = MagicMock()
-        backend.__class__.__module__ = "keyrings.alt.file"
-        backend.__class__.__name__ = "PlaintextKeyring"
-        backend.priority = 1
-        get_backend.return_value = backend
-        with self.assertRaises(RuntimeError):
-            credential_store._keyring_module()
+    def test_rejects_non_secretservice_linux_backend(self):
+        keyring = SimpleNamespace(get_keyring=lambda: PlaintextBackend())
+        with patch("credential_store._import_keyring", return_value=keyring):
+            with self.assertRaises(RuntimeError):
+                credential_store._keyring_module()
 
 
 if __name__ == "__main__":
