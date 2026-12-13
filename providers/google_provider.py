@@ -41,7 +41,7 @@ class GoogleProvider(BaseProvider):
                 if parts:
                     contents.append(types.Content(role="model", parts=parts))
             elif role == "tool":
-                contents.append(types.Content(role="user", parts=[types.Part(
+                contents.append(types.Content(role="tool", parts=[types.Part(
                     function_response=types.FunctionResponse(
                         name=message.get("name", "tool"),
                         response={"result": message.get("content", "")},
