@@ -13,3 +13,4 @@ torch
 PySide6
 openai
 google-genai
+keyring

@@ -28,6 +28,7 @@ CONFIG_PATH = ROOT_DIR / "config.json"
 
 
 DEFAULT_CONFIG = {
+    "ai": {"provider": "ollama", "model": "llama3.1"},
     "memory": {
         "enabled": True,
         "mode": "approval",
@@ -111,12 +112,27 @@ def load_config() -> dict[str, Any]:
     with CONFIG_PATH.open("r", encoding="utf-8") as file:
         config = json.load(file)
 
+    config.setdefault("ai", {})
+    for key, value in DEFAULT_CONFIG["ai"].items():
+        config["ai"].setdefault(key, value)
+
     config.setdefault("memory", {})
 
     for key, value in DEFAULT_CONFIG["memory"].items():
         config["memory"].setdefault(key, value)
 
     return config
+
+
+def save_config(config: dict[str, Any]) -> None:
+    """Atomically save configuration without discarding unrelated settings."""
+    initialize_memory()
+    temp_path = CONFIG_PATH.with_suffix(".tmp")
+    temp_path.write_text(
+        json.dumps(config, indent=4, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    temp_path.replace(CONFIG_PATH)
 
 
 def load_memories() -> dict[str, Any]:
