@@ -32,6 +32,8 @@ class ProviderManager:
                 "google": "GEMINI_API_KEY",
             }
             environment_key = os.environ.get(environment_names.get(self.provider_name, ""))
+            if self.provider_name == "google":
+                environment_key = environment_key or os.environ.get("GOOGLE_API_KEY")
             api_key = environment_key or get_api_key(self.provider_name)
         provider_class = PROVIDER_CLASSES.get(self.provider_name)
         if provider_class is None:
