@@ -13,11 +13,12 @@ JARVIS - Just A Rather Very Intelligent System
       Tool System: Registered Python tools with an explicit allowlist.
       Modular Architecture: Shared AI, speech, actions, and tools.
 
-   Requirements:
-      Windows
-      Python 3.12
-      Ollama
-      Git (optional)
+## Requirements
+
+- Python 3.12
+- Windows, or Arch Linux / an Arch-based distribution
+- Ollama for local inference (optional when using a cloud provider)
+- A working audio input/output setup for voice features
 
    Installation
       1. Clone the repository
