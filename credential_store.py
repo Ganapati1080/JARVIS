@@ -9,14 +9,18 @@ import sys
 SERVICE_NAME = "JARVIS"
 
 
-def _keyring_module():
+def _import_keyring():
     try:
         import keyring
     except ImportError as exc:
         raise RuntimeError(
             "Secure credential storage is unavailable. Install the 'keyring' package."
         ) from exc
+    return keyring
 
+
+def _keyring_module():
+    keyring = _import_keyring()
     backend = keyring.get_keyring()
     backend_name = f"{backend.__class__.__module__}.{backend.__class__.__name__}".lower()
     priority = getattr(backend, "priority", 0)
