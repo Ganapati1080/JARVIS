@@ -1,5 +1,7 @@
 """Create the configured JARVIS AI provider."""
 
+import os
+
 from MEMORIES.memory_manager import load_config
 from model_catalog import DEFAULT_MODELS
 from credential_store import get_api_key
@@ -25,7 +27,12 @@ class ProviderManager:
                 f"Unknown model '{self.model}' for provider '{self.provider_name}'."
             )
         if api_key is None and self.provider_name != "ollama":
-            api_key = get_api_key(self.provider_name)
+            environment_names = {
+                "openai": "OPENAI_API_KEY",
+                "google": "GEMINI_API_KEY",
+            }
+            environment_key = os.environ.get(environment_names.get(self.provider_name, ""))
+            api_key = environment_key or get_api_key(self.provider_name)
         provider_class = PROVIDER_CLASSES.get(self.provider_name)
         if provider_class is None:
             raise ValueError(f"Unsupported AI provider: {self.provider_name}")
