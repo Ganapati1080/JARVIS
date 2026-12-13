@@ -7,8 +7,6 @@ import re
 
 from provider_manager import get_active_provider
 
-
-
 SYSTEM_PROMPT = """
 You are JARVIS (Just A Rather Very Intelligent System), a sophisticated
 personal AI assistant.
@@ -177,7 +175,7 @@ def should_offer_tools(prompt: str, definitions: list) -> bool:
 
 def ask_ollama(prompt, on_sentence=None, conversation_id=None):
     """
-    Stream an Ollama response, persist conversations, and inject memory.
+    Stream a response from the configured provider, persist conversations, and inject memory.
     Approved tools retain their existing confirmation behaviour.
     """
     provider = get_active_provider()
