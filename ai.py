@@ -5,10 +5,8 @@ import threading
 import time
 import re
 
-import ollama
+from provider_manager import get_active_provider
 
-
-OLLAMA_MODEL = "llama3.1"
 
 
 SYSTEM_PROMPT = """
@@ -182,6 +180,8 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
     Stream an Ollama response, persist conversations, and inject memory.
     Approved tools retain their existing confirmation behaviour.
     """
+    provider = get_active_provider()
+
     from tools.tool_manager import (
         get_ollama_tool_definitions,
         dispatch_tool_call,
@@ -240,7 +240,7 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
             tool_calls = []
 
             request_args = {
-                "model": OLLAMA_MODEL,
+                "model": provider.model,
                 "messages": messages,
                 "stream": True,
             }
@@ -248,7 +248,7 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
             if tool_definitions:
                 request_args["tools"] = tool_definitions
 
-            for chunk in ollama.chat(**request_args):
+            for chunk in provider.chat(**request_args):
                 message = chunk["message"]
 
                 message_data = (
@@ -344,6 +344,7 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
                 messages.append({
                     "role": "tool",
                     "name": name,
+                    "tool_call_id": call.get("id", name),
                     "content": result["message"],
                 })
 
