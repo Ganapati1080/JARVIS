@@ -1,7 +1,5 @@
 """Create the configured JARVIS AI provider."""
 
-from functools import lru_cache
-
 from MEMORIES.memory_manager import load_config
 from model_catalog import DEFAULT_MODELS
 from providers.ollama_provider import OllamaProvider
