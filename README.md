@@ -102,3 +102,8 @@ For cloud providers, set an API key in your environment before starting JARVIS:
 
 API keys are not stored in `config.json`. The model catalogue is maintained in `model_catalog.py`, and provider adapters live in `providers/`.
 
+
+
+## Linux / Hyprland
+
+The PySide6 desktop interface is cross-platform and can run on Linux. For Arch Linux package requirements, Wayland setup, audio configuration, and current platform limitations, see [docs/linux-hyprland.md](docs/linux-hyprland.md).
