@@ -151,8 +151,11 @@ class AISettingsDialog(QDialog):
             "openai": "OPENAI_API_KEY",
             "google": "GEMINI_API_KEY",
         }.get(provider)
-        if environment_name and os.environ.get(environment_name):
-            self.key_status.setText(f"An API key is available from {environment_name}.")
+        environment_key = os.environ.get(environment_name) if environment_name else None
+        if provider == "google":
+            environment_key = environment_key or os.environ.get("GOOGLE_API_KEY")
+        if environment_key:
+            self.key_status.setText("An API key is available from your environment.")
             return
         try:
             saved = bool(get_api_key(provider))
@@ -203,6 +206,8 @@ class AISettingsDialog(QDialog):
                     "google": "GEMINI_API_KEY",
                 }.get(provider)
                 environment_key = os.environ.get(environment_name) if environment_name else None
+                if provider == "google":
+                    environment_key = environment_key or os.environ.get("GOOGLE_API_KEY")
                 if entered_key:
                     set_api_key(provider, entered_key)
                 elif not environment_key and not get_api_key(provider):
