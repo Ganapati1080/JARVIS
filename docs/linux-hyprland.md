@@ -51,6 +51,6 @@ Do not hard-code either setting in the launcher; let Qt choose the best availabl
 
 ## Current limitations
 
-- The GUI is cross-platform, but some desktop actions in `actions.py` are still Windows-specific. Linux application launching, media controls, and session locking need a separate Linux implementation before those actions can be considered supported.
+- Linux desktop actions are allowlisted: Firefox, Opera GX, VS Code / VSCodium, common calculator and text-editor applications, and `xdg-open` for the home folder. Install `playerctl` for MPRIS media controls.\n- Locking is requested through `loginctl lock-session`; the desktop session must provide a screen-lock handler. On Hyprland, configure a lock-screen workflow (for example, `hyprlock` launched by `hypridle`) so session lock requests are handled.\n- Actions are launched with argument arrays rather than an interactive shell; arbitrary model-generated shell commands are not accepted.
 - Voice capture and speech output depend on the local PipeWire/PortAudio setup and the installed audio devices.
 - This guide documents the expected setup; the GUI has not yet been smoke-tested on a real Arch/Hyprland session.
