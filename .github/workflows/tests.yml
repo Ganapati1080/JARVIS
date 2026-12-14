@@ -16,6 +16,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check installer syntax
+        run: bash -n install.sh
       - name: Compile Python modules
         run: python -m compileall -q .
       - name: Run unit tests

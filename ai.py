@@ -173,7 +173,7 @@ def should_offer_tools(prompt: str, definitions: list) -> bool:
     return False
 
 
-def ask_ollama(prompt, on_sentence=None, conversation_id=None):
+def ask_ollama(prompt, on_sentence=None, conversation_id=None, show_thinking=True):
     """
     Stream a response from the configured provider, persist conversations, and inject memory.
     Approved tools retain their existing confirmation behaviour.
@@ -211,13 +211,14 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
 
     stop_event = threading.Event()
 
-    animation_thread = threading.Thread(
-        target=_animate_thinking,
-        args=(stop_event,),
-        daemon=True,
-    )
-
-    animation_thread.start()
+    animation_thread = None
+    if show_thinking:
+        animation_thread = threading.Thread(
+            target=_animate_thinking,
+            args=(stop_event,),
+            daemon=True,
+        )
+        animation_thread.start()
 
     messages = [
         {"role": "system", "content": system_content},
@@ -360,6 +361,7 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None):
         return message
 
     finally:
-        stop_event.set()
-        animation_thread.join(timeout=1.0)
-        print(" " * 60, end="\r", flush=True)
+        if animation_thread is not None:
+            stop_event.set()
+            animation_thread.join(timeout=1.0)
+            print(" " * 60, end="\r", flush=True)

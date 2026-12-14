@@ -99,7 +99,7 @@ class JARVIS:
     # AI
     # ========================================================
 
-    def ask(self, prompt):
+    def ask(self, prompt, speak_response=False, on_sentence=None, show_thinking=True):
         """Ask Ollama and return its response."""
 
         if self.closed:
@@ -108,14 +108,16 @@ class JARVIS:
         try:
             response = ask_ollama(
                 prompt,
-                on_sentence=lambda sentence: self.say(
-                    sentence,
-                    wait=False,
+                on_sentence=lambda sentence: (
+                    on_sentence(sentence) if on_sentence else None,
+                    self.say(sentence, wait=False) if speak_response else None,
                 ),
                 conversation_id=self.conversation_id,
+                show_thinking=show_thinking,
             )
 
-            flush_speech()
+            if speak_response:
+                flush_speech()
             return response
 
         except Exception as error:
@@ -304,7 +306,7 @@ class JARVIS:
     # COMMAND PROCESSING
     # ========================================================
 
-    def process_command(self, command, speak_response=False):
+    def process_command(self, command, speak_response=False, on_sentence=None, show_thinking=True):
         """Process a command and optionally speak non-AI command responses."""
 
         if self.closed:
@@ -388,7 +390,12 @@ class JARVIS:
                 return respond(tool_result["response"])
 
             # AI FALLBACK
-            return self.ask(command)
+            return self.ask(
+                command,
+                speak_response=speak_response,
+                on_sentence=on_sentence,
+                show_thinking=show_thinking,
+            )
 
         except Exception as error:
             return self.report_error("processing your command", error)
