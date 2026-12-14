@@ -120,6 +120,7 @@ class CommandWorker(QThread):
                     command,
                     speak_response=speak_response,
                     on_sentence=self.response_chunk.emit,
+                    show_thinking=False,
                 )
             except Exception as exc:
                 response = f"I encountered an error: {exc}"
@@ -330,7 +331,7 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self,
             "Update available",
-            message + "\\n\\nWould you like J.A.R.V.I.S. to install it now?",
+            message + "\n\nWould you like J.A.R.V.I.S. to install it now?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -353,7 +354,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self,
                 "Update installed",
-                message + "\\n\\nPlease restart J.A.R.V.I.S. to use the updated version.",
+                message + "\n\nPlease restart J.A.R.V.I.S. to use the updated version.",
             )
         else:
             QMessageBox.warning(self, "Update failed", message)
@@ -444,7 +445,7 @@ class MainWindow(QMainWindow):
         )
 
     def _assistant_block(self, message):
-        safe = html.escape(str(message)).replace("\\n", "<br>")
+        safe = html.escape(str(message)).replace("\n", "<br>")
         return (
             '<div style="margin:12px 15% 12px 0; padding:13px 16px; '
             'background:#101e2d; border:1px solid #20394e; border-radius:12px;">'
@@ -453,7 +454,7 @@ class MainWindow(QMainWindow):
         )
 
     def _append_message(self, role, message):
-        safe = html.escape(str(message)).replace("\\n", "<br>")
+        safe = html.escape(str(message)).replace("\n", "<br>")
         if role == "user":
             block = (
                 '<div style="margin:12px 0 12px 15%; padding:13px 16px; '
