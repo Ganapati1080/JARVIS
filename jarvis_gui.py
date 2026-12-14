@@ -220,6 +220,7 @@ class MainWindow(QMainWindow):
         self._streaming_active = False
         self._streaming_text = ""
         self.update_worker = None
+        self._pending_update_install = False
 
         self.command_worker = CommandWorker(self.assistant)
         self.command_worker.completed.connect(self._on_response)
@@ -336,7 +337,7 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            self._install_updates()
+            self._pending_update_install = True
 
     def _install_updates(self):
         if self.update_worker is not None and self.update_worker.isRunning():
@@ -362,6 +363,9 @@ class MainWindow(QMainWindow):
     def _update_worker_finished(self):
         self.update_button.setEnabled(True)
         self.update_button.setText("CHECK FOR UPDATES")
+        if self._pending_update_install:
+            self._pending_update_install = False
+            self._install_updates()
 
     def _open_ai_settings(self):
         dialog = AISettingsDialog(self)
