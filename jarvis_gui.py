@@ -11,12 +11,14 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
     QPushButton, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
+    QMessageBox,
 )
 
 from jarvis_core import JARVIS
 from ai_settings_dialog import AISettingsDialog
 from MEMORIES.memory_manager import load_config
 from speech import set_speech_state_callback
+from updater import check_for_updates, install_updates
 
 
 class Orb(QWidget):
@@ -83,6 +85,7 @@ class Orb(QWidget):
 
 class CommandWorker(QThread):
     completed = Signal(str, str)
+    response_chunk = Signal(str)
     status = Signal(str)
 
     def __init__(self, assistant):
@@ -114,11 +117,39 @@ class CommandWorker(QThread):
             self.status.emit("processing")
             try:
                 response = self.assistant.process_command(
-                    command, speak_response=speak_response
+                    command,
+                    speak_response=speak_response,
+                    on_sentence=self.response_chunk.emit,
                 )
             except Exception as exc:
                 response = f"I encountered an error: {exc}"
             self.completed.emit(command, str(response or ""))
+
+
+
+class UpdateWorker(QThread):
+    """Run Git update checks/installations away from the UI thread."""
+
+    result = Signal(bool, str, bool)
+
+    def __init__(self, operation):
+        super().__init__()
+        self.operation = operation
+
+    def run(self):
+        try:
+            outcome = (
+                check_for_updates()
+                if self.operation == "check"
+                else install_updates()
+            )
+            self.result.emit(
+                bool(outcome.get("success")),
+                str(outcome.get("message", "Update operation finished.")),
+                bool(outcome.get("available", False)),
+            )
+        except Exception as exc:
+            self.result.emit(False, f"Update operation failed: {exc}", False)
 
 
 class VoiceCaptureWorker(QThread):
@@ -184,9 +215,14 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(820, 580)
         self.assistant = JARVIS()
         self._busy = False
+        self._chat_blocks = []
+        self._streaming_active = False
+        self._streaming_text = ""
+        self.update_worker = None
 
         self.command_worker = CommandWorker(self.assistant)
         self.command_worker.completed.connect(self._on_response)
+        self.command_worker.response_chunk.connect(self._on_response_chunk)
         self.command_worker.status.connect(self._set_status)
         self.command_worker.start()
 
@@ -238,6 +274,9 @@ class MainWindow(QMainWindow):
         self.settings_button = QPushButton("AI SETTINGS")
         self.settings_button.clicked.connect(self._open_ai_settings)
         header.addWidget(self.settings_button)
+        self.update_button = QPushButton("CHECK FOR UPDATES")
+        self.update_button.clicked.connect(self._check_for_updates)
+        header.addWidget(self.update_button)
         outer.addLayout(header)
 
         self.pages = QStackedWidget()
@@ -268,6 +307,60 @@ class MainWindow(QMainWindow):
             QLabel#voiceState { color: #62d8ff; font-size: 11px; font-weight: 700; letter-spacing: 3px; }
             QLabel#voiceHint { color: #66849b; font-size: 12px; }
         """)
+
+
+    def _check_for_updates(self):
+        if self.update_worker is not None and self.update_worker.isRunning():
+            return
+        self.update_button.setEnabled(False)
+        self.update_button.setText("CHECKING…")
+        self.update_worker = UpdateWorker("check")
+        self.update_worker.result.connect(self._on_update_check_result)
+        self.update_worker.finished.connect(self._update_worker_finished)
+        self.update_worker.start()
+
+    @Slot(bool, str, bool)
+    def _on_update_check_result(self, success, message, available):
+        if not success:
+            QMessageBox.warning(self, "J.A.R.V.I.S. Updates", message)
+            return
+        if not available:
+            QMessageBox.information(self, "J.A.R.V.I.S. Updates", message)
+            return
+        answer = QMessageBox.question(
+            self,
+            "Update available",
+            message + "\\n\\nWould you like J.A.R.V.I.S. to install it now?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._install_updates()
+
+    def _install_updates(self):
+        if self.update_worker is not None and self.update_worker.isRunning():
+            return
+        self.update_button.setEnabled(False)
+        self.update_button.setText("UPDATING…")
+        self.update_worker = UpdateWorker("install")
+        self.update_worker.result.connect(self._on_update_install_result)
+        self.update_worker.finished.connect(self._update_worker_finished)
+        self.update_worker.start()
+
+    @Slot(bool, str, bool)
+    def _on_update_install_result(self, success, message, available):
+        if success:
+            QMessageBox.information(
+                self,
+                "Update installed",
+                message + "\\n\\nPlease restart J.A.R.V.I.S. to use the updated version.",
+            )
+        else:
+            QMessageBox.warning(self, "Update failed", message)
+
+    def _update_worker_finished(self):
+        self.update_button.setEnabled(True)
+        self.update_button.setText("CHECK FOR UPDATES")
 
     def _open_ai_settings(self):
         dialog = AISettingsDialog(self)
@@ -344,13 +437,45 @@ class MainWindow(QMainWindow):
         self.text_button.setChecked(index == 0)
         self.voice_button.setChecked(index == 1)
 
+    def _render_chat(self):
+        self.chat.setHtml("".join(self._chat_blocks))
+        self.chat.verticalScrollBar().setValue(
+            self.chat.verticalScrollBar().maximum()
+        )
+
+    def _assistant_block(self, message):
+        safe = html.escape(str(message)).replace("\\n", "<br>")
+        return (
+            '<div style="margin:12px 15% 12px 0; padding:13px 16px; '
+            'background:#101e2d; border:1px solid #20394e; border-radius:12px;">'
+            '<b style="color:#7de4c4;">J.A.R.V.I.S.</b><br>'
+            f'<span>{safe}</span></div>'
+        )
+
     def _append_message(self, role, message):
         safe = html.escape(str(message)).replace("\\n", "<br>")
         if role == "user":
-            block = f'<div style="margin:12px 0 12px 15%; padding:13px 16px; background:#17334a; border:1px solid #28506a; border-radius:12px;"><b style="color:#72dfff;">YOU</b><br><span>{safe}</span></div>'
+            block = (
+                '<div style="margin:12px 0 12px 15%; padding:13px 16px; '
+                'background:#17334a; border:1px solid #28506a; border-radius:12px;">'
+                '<b style="color:#72dfff;">YOU</b><br>'
+                f'<span>{safe}</span></div>'
+            )
         else:
-            block = f'<div style="margin:12px 15% 12px 0; padding:13px 16px; background:#101e2d; border:1px solid #20394e; border-radius:12px;"><b style="color:#7de4c4;">J.A.R.V.I.S.</b><br><span>{safe}</span></div>'
-        self.chat.append(block)
+            block = self._assistant_block(message)
+        self._chat_blocks.append(block)
+        self._render_chat()
+
+    @Slot(str)
+    def _on_response_chunk(self, chunk):
+        if not chunk:
+            return
+        self._streaming_text += chunk + " "
+        if not self._streaming_active:
+            self._streaming_active = True
+            self._chat_blocks.append("")
+        self._chat_blocks[-1] = self._assistant_block(self._streaming_text)
+        self._render_chat()
 
     def _send_text(self):
         command = self.input.text().strip()
@@ -369,7 +494,13 @@ class MainWindow(QMainWindow):
     @Slot(str, str)
     def _on_response(self, command, response):
         if response.strip():
-            self._append_message("assistant", response)
+            if self._streaming_active:
+                self._chat_blocks[-1] = self._assistant_block(response)
+                self._render_chat()
+            else:
+                self._append_message("assistant", response)
+        self._streaming_active = False
+        self._streaming_text = ""
         self._busy = False
         self.send_button.setEnabled(True)
         self.mic_button.setEnabled(True)
