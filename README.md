@@ -108,3 +108,17 @@ API keys are never written to `config.json`. The model catalogue is maintained i
 ## Linux / Hyprland
 
 The PySide6 desktop interface is cross-platform and can run on Linux. For Arch Linux package requirements, Wayland setup, audio configuration, and current platform limitations, see [docs/linux-hyprland.md](docs/linux-hyprland.md).
+
+
+## Desktop chat streaming and updates
+
+The PySide6 desktop interface streams completed response sentences into the
+conversation window. Terminal thinking animation is disabled in desktop mode;
+the command-line interfaces retain their terminal status output.
+
+Source checkouts can use **CHECK FOR UPDATES** in the desktop header. The updater
+fetches the current branch's configured Git upstream, only offers a fast-forward
+update when tracked files are clean, and refreshes dependencies using the
+Python interpreter running JARVIS. Restart the application after an update.
+The updater does not force-reset local changes. It requires Git and a configured
+upstream branch; packaged/non-Git installations are not currently supported.
