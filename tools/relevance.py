@@ -16,7 +16,7 @@ _STOP_WORDS = {
 }
 _GENERIC_TOOL_WORDS = {
     "call", "function", "get", "person", "return", "tool", "supplied",
-    "value", "result", "data", "input", "output",
+    "value", "result", "data", "input", "output", "name", "named", "location", "day",
 }
 _ACTION_WORDS = {
     "activate", "call", "check", "create", "execute", "fetch", "find",
