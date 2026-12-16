@@ -23,6 +23,7 @@ _ACTION_WORDS = {
     "generate", "greet", "launch", "look", "open", "retrieve", "run",
     "search", "send", "start", "use",
 }
+_NON_CAPABILITY_ACTION_WORDS = _ACTION_WORDS - {"greet"}
 _SYNONYMS = {
     "hello": "greet",
     "hi": "greet",
@@ -58,7 +59,7 @@ def relevant_tool_definitions(prompt, definitions):
 
     # A parameter name is not a capability. In particular, "name" must not
     # make greet_person relevant to an unrelated request about a subsystem.
-    request_capabilities = request_tokens - _ACTION_WORDS - _GENERIC_TOOL_WORDS
+    request_capabilities = request_tokens - _NON_CAPABILITY_ACTION_WORDS - _GENERIC_TOOL_WORDS
     if not request_capabilities:
         return []
 
@@ -69,7 +70,7 @@ def relevant_tool_definitions(prompt, definitions):
             function.get("name", ""),
             function.get("description", ""),
         ))
-        tool_capabilities = _tokens(tool_text) - _ACTION_WORDS - _GENERIC_TOOL_WORDS
+        tool_capabilities = _tokens(tool_text) - _NON_CAPABILITY_ACTION_WORDS - _GENERIC_TOOL_WORDS
         if request_capabilities.intersection(tool_capabilities):
             relevant.append(definition)
 
