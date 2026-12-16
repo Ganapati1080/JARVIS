@@ -6,6 +6,7 @@ import time
 import re
 
 from provider_manager import get_active_provider
+from tools.relevance import relevant_tool_definitions
 
 SYSTEM_PROMPT = """
 You are JARVIS (Just A Rather Very Intelligent System), a sophisticated
@@ -130,47 +131,8 @@ def _extract_sentences(buffer, final=False):
 
 
 def should_offer_tools(prompt: str, definitions: list) -> bool:
-    """Decide whether the current request genuinely needs tools."""
-    text = prompt.strip().lower()
-
-    if not definitions or not text:
-        return False
-
-    # Explicitly educational or conversational questions shouldn't trigger tools.
-    conversational_patterns = [
-        r"^\s*what is\b",
-        r"^\s*what are\b",
-        r"^\s*why\b",
-        r"^\s*how do i\b",
-        r"^\s*how does\b",
-        r"^\s*explain\b",
-        r"^\s*tell me about\b",
-        r"^\s*what do you think\b",
-    ]
-
-    if any(re.search(pattern, text) for pattern in conversational_patterns):
-        return False
-
-    # Explicitly mentioning an available tool is a strong signal.
-    tool_names = [
-        item["function"]["name"].lower()
-        for item in definitions
-    ]
-
-    if any(name in text for name in tool_names):
-        return True
-
-    # Actions that commonly indicate a request to use a tool.
-    action_pattern = (
-        r"\b(open|launch|start|execute|run|create|generate|"
-        r"search|find|look up|check|fetch|retrieve|"
-        r"greet|call|use|activate)\b"
-    )
-
-    if re.search(action_pattern, text):
-        return True
-
-    return False
+    """Return whether at least one tool is meaningfully relevant to the request."""
+    return bool(relevant_tool_definitions(prompt, definitions))
 
 
 def ask_ollama(prompt, on_sentence=None, conversation_id=None, show_thinking=True):
@@ -226,11 +188,11 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None, show_thinking=Tru
     ]
 
     all_tool_definitions = get_ollama_tool_definitions()
-
-    if should_offer_tools(prompt, all_tool_definitions):
-        tool_definitions = all_tool_definitions
-    else:
-        tool_definitions = []
+    tool_definitions = relevant_tool_definitions(prompt, all_tool_definitions)
+    offered_tool_names = {
+        item.get("function", {}).get("name")
+        for item in tool_definitions
+    }
 
     try:
         for _ in range(4):
@@ -323,7 +285,15 @@ def ask_ollama(prompt, on_sentence=None, conversation_id=None, show_thinking=Tru
                 name = function_call.get("name", "")
                 arguments = function_call.get("arguments", {})
 
-                if not isinstance(arguments, dict):
+                if name not in offered_tool_names:
+                    result = {
+                        "status": "error",
+                        "message": (
+                            f"Tool '{name}' was not offered for this request because "
+                            "it did not match the requested capability. No action was taken."
+                        ),
+                    }
+                elif not isinstance(arguments, dict):
                     result = {
                         "status": "error",
                         "message": "Tool arguments were not a JSON object.",
